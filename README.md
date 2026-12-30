@@ -32,10 +32,11 @@ Python simulation, and finally run on the built hardware.
 G(s) = 1 / (J_b s²), derived from conservation of angular momentum between
 the body (J_b) and the reaction wheel (J_w).
 
-| Parameter | Value | Status |
+| Parameter | Value | Source |
 |---|---|---|
-| J_b (body inertia) | YOUR_MEASURED_VALUE kg·m² | measured by bifilar pendulum (simulation used 2×10⁻³ as a placeholder) |
-| J_w (flywheel inertia) | YOUR_VALUE kg·m² | steel nut flywheel |
+| J_b (body), used for design and simulation | 2.0×10⁻³ kg·m² | design value |
+| J_b (body), printed design | 5.17×10⁻⁴ kg·m² | CAD mass model, with steel nuts in the wheel |
+| J_w (flywheel, as built) | 1.0×10⁻⁵ kg·m² | weighed on a digital scale, measured with Vernier calipers |
 
 ## Controller Design
 | Controller | Parameters | Achieved PM |
@@ -63,23 +64,24 @@ are unchanged.
 
 | Step response | Disturbance rejection |
 |---|---|
-| ![Step response](docs/plots/step_response_prefiltered.png) | ![Disturbance rejection](docs/plots/disturbance_rejection.png) |
+| ![Step response](docs/step_response_prefiltered.png) | ![Disturbance rejection](docs/disturbance_rejection.png) |
 
-More plots (Bode, root locus, Nyquist, damping effect) are in [`docs/plots/`](docs/plots/).
+More plots (Bode, root locus, Nyquist, damping effect) are in [`docs/`](docs/).
 
 ## Hardware
 | Part | Details |
 |---|---|
-| Microcontroller | YOUR_BOARD |
+| Microcontroller | Arduino Nano (ATmega328P) |
 | IMU | MPU-6050 |
 | Motor driver | DRV8833 |
-| Reaction wheel motor | DC motor with a steel nut flywheel |
+| Reaction wheel motor | N20 gear motor with a 3D printed PLA flywheel (nut pockets left empty) |
 | Bearing | Lazy susan, 96 × 96 × 8 mm, 55 mm center opening |
-| Power | 2 × 18650 (2S) with LM2596 buck converter |
+| Power | 2 × 18650 (2S) for the motor, USB for the Nano |
 | Structure | 3D printed in PLA, parametric OpenSCAD |
 
 
-Wiring: [`hardware/electronics/`]
+Wiring: [`hardware/Schematic/`](hardware/Schematic/)
+
 <img width="1868" height="1136" alt="adcs1_pin_diagram" src="https://github.com/user-attachments/assets/064150c6-16b8-4464-9491-d12e8646276e" />
 
 
@@ -88,28 +90,31 @@ All mechanical parts are written in OpenSCAD, so every dimension is a
 parameter.
 
 ## Firmware
-Arduino code in [`firmware/adcs1/`](firmware/adcs1/). It reads the MPU-6050,
-estimates angle with a complementary filter, runs the PD loop at a fixed rate
-and drives the wheel through the DRV8833.
+Arduino code in [`firmware/adcs1_firmware_demo.ino`](firmware/adcs1_firmware_demo.ino). It reads
+the MPU-6050 gyro, integrates the rate to get the angle, runs a PD loop with a
+reference prefilter at 200 Hz and drives the wheel through the DRV8833.
 
-Board, libraries, pin map and upload steps are in [`firmware/README.md`](firmware/README.md).
-
-Test sketches for the motor, the IMU and the bifilar pendulum measurement
-are in [`firmware/tests/`](firmware/tests/).
+The pin map, control law, safety limits and first-run steps are in the comment at
+the top of the sketch. It uses only `Wire` and `EEPROM`, which come with the
+Arduino IDE.
 
 ## Hardware Results
-| Test | Simulation | Hardware |
+Read from the Nano's Serial Monitor while demonstrating the platform.
+
+| 10° step | Simulation (lead + prefilter) | Hardware (PD + prefilter firmware) |
 |---|---|---|
-| 10° step, overshoot | 0.0% | 0.8% |
-| 10° step, settling time | 1.797 s | 2.098s |
-| Constant disturbance, steady-state error | 5.94° | 9.79° |
+| Overshoot | 0.0% | 0.8% |
+| Settling time | 1.80 s | 2.10 s |
+
+The platform was also pushed by hand to show disturbance rejection. The push was
+not measured, so it is not compared with the 2 mN·m disturbance used in simulation.
 
 ## Repo layout
 ```
 analysis/     plant modeling, PD and lead design, Bode / root locus / Nyquist
 sim/          closed-loop simulation, step response, disturbance rejection
-firmware/     Arduino code and test sketches
-hardware/     CAD (OpenSCAD and STL), electronics, BOM
+firmware/     Arduino sketch
+hardware/     3D model files and pin diagram
 docs/         report, generated plots, photos and demo media
 ```
 
@@ -123,16 +128,16 @@ pip install -r requirements.txt
 cd analysis && python controller_design.py
 cd ../sim && python step_and_disturbance.py
 ```
-Run each script from its own folder. Plots are saved to `docs/plots/`.
+Run each script from its own folder. Plots are saved to `docs/`.
 
 ### Firmware
-1. Open `firmware/adcs1/adcs1.ino` in the Arduino IDE.
-2. Install the libraries listed in `firmware/README.md`.
-3. Select the board and port, then upload.
+1. Open `firmware/adcs1_firmware_demo.ino` in the Arduino IDE.
+2. Select Arduino Nano and its port, then upload.
+3. Open the Serial Monitor at 115200 baud and send `h` for the command list.
 
 ## Docs
-- [Project abstract](docs/report/ADCS-1_Abstract.pdf)
-- [Plots](docs/plots/)
+- [Project report](docs/ADCS1_Report_Group20.pdf)
+- [Plots](docs/)
 - [Photos and demo media](https://drive.google.com/file/d/1wtIBcwjpKxcyAmiBpySV5_8BWWvSLD9M/view?usp=sharing)
 
 ## Team
